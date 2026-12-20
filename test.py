@@ -209,13 +209,17 @@ def extract_page_paragraphs(soup: BeautifulSoup) -> Tuple[List[str], int]:
     return lines, pg_total
 
 
+
 def scrape_yahoo_article(item: Tuple[str, str, str, str]) -> Dict[str, str]:
-    """Yahoo!ニュース記事の本文（複数ページ含む）を抽出し、記事情報を返す。"""
+    """Yahoo!ニュース記事の本文を最終ページまで取得する。"""
+
     link, title, category, _ = item
     all_lines: List[str] = []
 
     soup, err = fetch_soup(link)
+
     if soup is None:
+        print(f"[取得失敗] {title}: {err}", flush=True)
         return {
             "title": title,
             "body": err or "本文を取得できませんでした。",
@@ -223,19 +227,60 @@ def scrape_yahoo_article(item: Tuple[str, str, str, str]) -> Dict[str, str]:
             "category": category,
         }
 
+    # 1ページ目の本文と総ページ数を取得
     first_lines, pg_total = extract_page_paragraphs(soup)
     all_lines.extend(first_lines)
 
-    for page_num in range(2, min(pg_total, 3) + 1):
-        page_url = build_page_url(link, page_num)
-        page_soup, page_err = fetch_soup(page_url)
-        if page_soup is not None:
-            page_lines, _ = extract_page_paragraphs(page_soup)
-            all_lines.extend(page_lines)
-        elif page_err:
-            all_lines.append(f"({page_num}ページ目 {page_err})")
+    print(
+        f"[ページ確認] {title}: 全{pg_total}ページ",
+        flush=True
+    )
 
-    body = "\n".join(all_lines) if all_lines else "本文を抽出できませんでした。"
+    fetched_pages = 1
+
+    # 2ページ目から最終ページまで取得
+    for page_num in range(2, pg_total + 1):
+
+        page_url = build_page_url(link, page_num)
+
+        page_soup, page_err = fetch_soup(page_url)
+
+        if page_soup is not None:
+
+            page_lines, _ = extract_page_paragraphs(page_soup)
+
+            all_lines.extend(page_lines)
+            fetched_pages += 1
+
+            print(
+                f"  [取得成功] {page_num}/{pg_total}ページ "
+                f"({len(page_lines)}段落)",
+                flush=True
+            )
+
+        else:
+            print(
+                f"  [取得失敗] {page_num}/{pg_total}ページ: "
+                f"{page_err}",
+                flush=True
+            )
+
+            # 失敗しても次のページへ進む
+            continue
+
+    # 本文を結合
+    body = (
+        "\n".join(all_lines)
+        if all_lines
+        else "本文を抽出できませんでした。"
+    )
+
+    print(
+        f"[記事完了] {title}: "
+        f"{fetched_pages}/{pg_total}ページ取得",
+        flush=True
+    )
+
     return {
         "title": title,
         "body": body,
