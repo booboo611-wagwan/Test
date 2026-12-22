@@ -12,15 +12,6 @@ import requests
 from bs4 import BeautifulSoup, FeatureNotFound
 
 rss_list: List[str] = [
-    #"https://news.yahoo.co.jp/rss/categories/domestic.xml",
-    "https://news.yahoo.co.jp/rss/categories/it.xml",
-    #"https://news.yahoo.co.jp/rss/categories/business.xml",
-    #"https://news.yahoo.co.jp/rss/categories/world.xml",
-    #"https://news.yahoo.co.jp/rss/categories/sports.xml",
-    #"https://news.yahoo.co.jp/rss/categories/science.xml",
-    #"https://news.yahoo.co.jp/rss/media/impress/all.xml",
-    #"https://news.yahoo.co.jp/rss/media/theworldw/all.xml",
-    #"https://news.yahoo.co.jp/rss/media/dzai/all.xml",
 ]
 
 CATEGORY_LABELS: Dict[str, str] = {
